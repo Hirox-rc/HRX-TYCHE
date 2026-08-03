@@ -142,13 +142,16 @@ function ChecklistForm({
     review_notes: initial?.review_notes ?? '',
   });
   const [saving, setSaving] = useState(false);
+    const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setError(null);
     setSaving(true);
-    await onSave({
-      id: initial?.id,
+    try {
+      await onSave({
+        id: initial?.id,
       check_date: form.check_date,
       pair: form.pair,
       session: form.session || null,
@@ -169,8 +172,16 @@ function ChecklistForm({
       m1_green: form.m1_green as DailyChecklistRow['m1_green'],
       trade_plan: form.trade_plan || null,
       review_notes: form.review_notes || null,
-    });
-    setSaving(false);
+      });
+    } catch (err) {
+      if (err && typeof err === 'object' && 'code' in err && (err as { code?: string }).code === '23505') {
+        setError('A checklist row already exists for this date + pair. Edit that row instead, or pick a different date or pair.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Something went wrong saving this. Please try again.');
+      }
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -259,6 +270,7 @@ function ChecklistForm({
             <div className="col-span-full"><F label="Review Notes"><textarea value={form.review_notes} onChange={(e) => set('review_notes', e.target.value)} className={`${inputCls} h-16`} /></F></div>
           </Section>
 
+          {error && <p className="text-sm text-loss">{error}</p>}
           <div className="flex justify-end gap-3 border-t border-border pt-4">
             <button type="button" onClick={onCancel} className="rounded-lg border border-border px-4 py-2 text-sm text-muted hover:bg-surface2">Cancel</button>
             <button type="submit" disabled={saving} className="rounded-lg bg-gold px-4 py-2 text-sm font-medium text-bg hover:opacity-90 disabled:opacity-60">
@@ -282,3 +294,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function F({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="block"><span className="mb-1 block text-xs text-muted">{label}</span>{children}</label>;
 }
+
+
+
+

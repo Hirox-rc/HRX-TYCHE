@@ -77,9 +77,21 @@ export async function deleteTrade(userId: string, id: string): Promise<Trade[]> 
 
 export function attachTradeGates<T extends Pick<Trade, 'trade_date' | 'pair'>>(
   trades: T[],
-  checklist: Array<{ check_date: string; pair: string; h1_green: string | null; m5_green: string | null; m1_green: string | null; trade_plan: string | null }>
+  checklist: Array<{
+    check_date: string; pair: string; h1_green: string | null; m5_green: string | null;
+    m1_green: string | null; trade_plan: string | null; created_at?: string;
+  }>
 ) {
-  const byKey = new Map(checklist.map((c) => [`${c.check_date}|${c.pair}`, c]));
+  // Up to 3 checklist rows can exist for the same date+pair — the most recently
+  // created one wins, since that's your latest read on the setup that day.
+  const byKey = new Map<string, (typeof checklist)[number]>();
+  for (const c of checklist) {
+    const key = `${c.check_date}|${c.pair}`;
+    const existing = byKey.get(key);
+    if (!existing || (c.created_at ?? '') > (existing.created_at ?? '')) {
+      byKey.set(key, c);
+    }
+  }
   return trades.map((t) => {
     const match = t.trade_date && t.pair ? byKey.get(`${t.trade_date}|${t.pair}`) : undefined;
     return { ...t, ...resolveTradeGate(match) };

@@ -17,6 +17,9 @@ export const HOUR_SLOTS = Array.from({ length: 24 }, (_, i) => {
   return `${start}-${end}`;
 });
 
+/** Max Daily Checklist rows allowed for the same date + pair. Change this one number any time. */
+export const MAX_CHECKLIST_ENTRIES_PER_PAIR_DAY = 3;
+
 export const PRIME_WINDOWS = ['12-13', '13-14', '14-15', '15-16', '06-07', '07-08'];
 
 export const DEFAULT_SETTINGS_LISTS: Record<string, string[]> = {
@@ -67,3 +70,5 @@ export const ICT_RULES_CHECKLIST = [
   'Review session totals weekly',
   'No revenge trading after 2 losses',
 ];
+
+

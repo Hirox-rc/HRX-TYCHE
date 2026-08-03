@@ -56,7 +56,9 @@ export function TradeForm({ initial, onCancel, onSave }: TradeFormProps) {
     notes: initial?.notes ?? '',
     tv_link: initial?.tv_link ?? '',
   });
+  
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Time options for the CURRENTLY selected session only — this is what makes the
   // dropdown "only show the specific session time" instead of all 24 hours.
@@ -108,6 +110,7 @@ export function TradeForm({ initial, onCancel, onSave }: TradeFormProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setError(null);
     setSaving(true);
     const draft: TradeDraft = {
       id: initial?.id,
@@ -135,8 +138,13 @@ export function TradeForm({ initial, onCancel, onSave }: TradeFormProps) {
       notes: form.notes || null,
       tv_link: form.tv_link || null,
     };
-    await onSave(draft);
-    setSaving(false);
+    try {
+      await onSave(draft);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong saving this. Please try again.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -252,6 +260,7 @@ export function TradeForm({ initial, onCancel, onSave }: TradeFormProps) {
             <Field label="TradingView Link"><input value={form.tv_link} onChange={(e) => set('tv_link', e.target.value)} className={inputCls} /></Field>
           </FieldSection>
 
+          {error && <p className="text-sm text-loss">{error}</p>}
           <div className="flex justify-end gap-3 border-t border-border pt-4">
             <button type="button" onClick={onCancel} className="rounded-lg border border-border px-4 py-2 text-sm text-muted hover:bg-surface2">
               Cancel
