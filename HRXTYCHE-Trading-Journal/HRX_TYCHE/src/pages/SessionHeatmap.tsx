@@ -88,15 +88,15 @@ export default function SessionHeatmap() {
           <p className="mt-4 text-xs text-muted">Dot size = signal density for that hour, year-to-date {year}. Gold dashed arcs = killzones.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl2 border border-border bg-surface shadow-panel">
+        <div className="max-h-[70vh] scrollbar-none overflow-x-auto overflow-y-auto rounded-lg border border-border bg-surface shadow-panel">
           <table className="w-full min-w-[1400px] border-collapse text-xs">
             <thead>
               <tr>
-                <th className="sticky left-0 z-10 bg-surface px-2 py-2 text-left font-medium text-muted">Date</th>
+                <th className="sticky left-0 top-0 z-30 bg-surface px-2 py-2 text-left font-medium text-muted shadow-[0_1px_0_0_rgb(var(--border))]">Date</th>
                 {HOUR_SLOTS.map((h, hour) => (
                   <th
                     key={h}
-                    className={`px-1.5 py-2 font-tabular font-medium ${showKillzones && killzoneHours.has(hour) ? 'text-gold' : 'text-muted'}`}
+                    className={`sticky top-0 z-20 bg-surface px-1.5 py-2 font-tabular font-medium shadow-[0_1px_0_0_rgb(var(--border))] ${showKillzones && killzoneHours.has(hour) ? 'text-gold' : 'text-muted'}`}
                   >
                     {h}
                   </th>
