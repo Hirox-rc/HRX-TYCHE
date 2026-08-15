@@ -1,5 +1,6 @@
 // Ported 1:1 from the "📋 Trade Log" sheet's auto-calc columns.
 // Each function mirrors the exact Excel formula it replaces — see comments.
+import { MAX_LOSS_PCT_TARGET, ROUND_TRIP_FEE_RATE } from '@/lib/constants';
 
 export interface TradeInputs {
   wallet: number | null;
@@ -43,10 +44,17 @@ export function resolveMarginAndRisk(t: Pick<TradeInputs, 'wallet' | 'risk_pct' 
   return { margin, risk_pct };
 }
 
-/** R4: =0.07*Entry/ABS(Entry-SL) — 7% max-loss exact leverage */
+/**
+ * R4: leverage sized so that a stop-loss hit keeps TOTAL loss — price move AND round-trip
+ * trading fees combined — at MAX_LOSS_PCT_TARGET of margin, not just the price move alone.
+ * The fee is expressed as an equivalent price distance and added to the stop distance,
+ * which is why the denominator is bigger (and leverage smaller) than the old price-only formula.
+ */
 export function calcLCal(entry: number | null, sl: number | null): number | null {
   if (entry === null || sl === null || entry === sl) return null;
-  return (0.07 * entry) / Math.abs(entry - sl);
+  const priceDistance = Math.abs(entry - sl);
+  const feeDistance = ROUND_TRIP_FEE_RATE * entry;
+  return (MAX_LOSS_PCT_TARGET * entry) / (priceDistance + feeDistance);
 }
 
 /** S4: =FLOOR(L/CAL, 1) — conservative whole-number leverage */
