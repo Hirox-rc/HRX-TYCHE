@@ -1,6 +1,6 @@
 // Ported 1:1 from the "📋 Trade Log" sheet's auto-calc columns.
 // Each function mirrors the exact Excel formula it replaces — see comments.
-import { MAX_LOSS_PCT_TARGET, ROUND_TRIP_FEE_RATE } from '@/lib/constants';
+// import { MAX_LOSS_PCT_TARGET, ROUND_TRIP_FEE_RATE } from '@/lib/constants';
 
 export interface TradeInputs {
   wallet: number | null;
@@ -52,9 +52,7 @@ export function resolveMarginAndRisk(t: Pick<TradeInputs, 'wallet' | 'risk_pct' 
  */
 export function calcLCal(entry: number | null, sl: number | null): number | null {
   if (entry === null || sl === null || entry === sl) return null;
-  const priceDistance = Math.abs(entry - sl);
-  const feeDistance = ROUND_TRIP_FEE_RATE * entry;
-  return (MAX_LOSS_PCT_TARGET * entry) / (priceDistance + feeDistance);
+  return (0.07 * entry) / Math.abs(entry - sl);
 }
 
 /** S4: =FLOOR(L/CAL, 1) — conservative whole-number leverage */
