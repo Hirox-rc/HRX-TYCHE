@@ -71,6 +71,26 @@ export const ICT_RULES_CHECKLIST = [
   'No revenge trading after 2 losses',
 ];
 
+/**
+ * Target max loss (as a fraction of margin) that the leverage calculator sizes for.
+ * Change this to 0.09 if you'd rather cap total loss at 9% instead of 7%.
+ */
+export const MAX_LOSS_PCT_TARGET = 0.09;
 
+/**
+ * Combined entry + exit trading fee rate (as a fraction of position notional), used to shrink
+ * leverage so a stop-loss hit still keeps TOTAL loss (price move + fees) near MAX_LOSS_PCT_TARGET,
+ * not just the price move alone.
+ *
+ * Binance USDT-M Futures standard rates (Aug 2026): maker 0.02% (0.0002), taker 0.05% (0.0005).
+ * Your stop-loss exit is always a taker fill (it executes the instant it triggers).
+ * Your entry is maker if it's a resting limit order, taker if it's a market order.
+ *
+ *   Limit entry (maker) + SL exit (taker):  0.0002 + 0.0005 = 0.0007  (0.07%)
+ *   Market entry (taker) + SL exit (taker): 0.0005 + 0.0005 = 0.0010  (0.10%)  <- default below, safest assumption
+ *
+ * Paying fees with BNB cuts the taker side by 10% (0.05% -> 0.045%) — adjust if that applies to you.
+ */
+export const ROUND_TRIP_FEE_RATE = 0.0009; // taker+taker with BNB discount: 0.045% + 0.045%
 
 

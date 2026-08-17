@@ -1,6 +1,6 @@
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ICT_REFERENCE } from "@/lib/constants";
-// import { MAX_LOSS_PCT_TARGET, ROUND_TRIP_FEE_RATE } from "@/lib/constants";
+import { MAX_LOSS_PCT_TARGET, ROUND_TRIP_FEE_RATE } from "@/lib/constants";
 
 export default function ICTReference() {
   return (
@@ -50,8 +50,11 @@ export default function ICTReference() {
         </h2>
         <dl className="space-y-2 font-tabular text-sm">
           {[
-            ['L/CAL', '0.07 × Entry ÷ |Entry − SL| — exact leverage for 7% max loss'],
-            
+            [
+              "L/CAL",
+              `${MAX_LOSS_PCT_TARGET} × Entry ÷ (|Entry − SL| + ${ROUND_TRIP_FEE_RATE} × Entry) — leverage sized so a stop-loss hit loses ${MAX_LOSS_PCT_TARGET * 100}% of margin total, INCLUDING round-trip Binance fees (~${ROUND_TRIP_FEE_RATE * 100}%), not just the price move`,
+            ],
+
             ["LEV", "FLOOR(L/CAL, 1) — conservative whole-number leverage"],
             [
               "TP1 / TP2 Profit $",
