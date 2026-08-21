@@ -71,6 +71,8 @@ export const ICT_RULES_CHECKLIST = [
   'No revenge trading after 2 losses',
 ];
 
+export const DEFAULT_RISK_PCT = 0.07;
+
 /**
  * Target max loss (as a fraction of margin) that the leverage calculator sizes for.
  * Change this to 0.09 if you'd rather cap total loss at 9% instead of 7%.

@@ -1,9 +1,10 @@
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, NotebookPen, ListChecks, Radar, CalendarRange,
-  Clock, ShieldAlert, CalendarDays, BookOpen, ClipboardList, Settings as SettingsIcon, Target, LogOut,
+  Clock, ShieldAlert, CalendarDays, BookOpen, ClipboardList, Settings as SettingsIcon, Target, LogOut, Coins
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -17,6 +18,7 @@ const NAV = [
   { to: '/ict-reference', label: 'ICT Reference', icon: BookOpen },
   { to: '/checklist-guide', label: 'Checklist Guide', icon: ClipboardList },
   { to: '/settings', label: 'Settings', icon: SettingsIcon },
+   { to: '/fee-management', label: 'Fee Management', icon: Coins },
 ];
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {

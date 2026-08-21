@@ -3,17 +3,15 @@ import { Menu, X } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
-export function AppLayout({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+export function AppLayout({ title, subtitle, headerAction, children }: { title: string; subtitle?: string; headerAction?: ReactNode; children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-bg text-text">
-      {/* Desktop sidebar */}
       <aside className="hidden w-64 shrink-0 border-r border-border md:block">
         <Sidebar />
       </aside>
 
-      {/* Mobile sidebar drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
@@ -43,7 +41,10 @@ export function AppLayout({ title, subtitle, children }: { title: string; subtit
               {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
             </div>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-3">
+            {headerAction}
+            <ThemeToggle />
+          </div>
         </header>
         <main className="flex-1 overflow-y-auto px-4 py-6 md:px-8">{children}</main>
       </div>

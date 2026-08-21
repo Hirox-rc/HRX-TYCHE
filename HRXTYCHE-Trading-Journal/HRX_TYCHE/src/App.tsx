@@ -16,6 +16,7 @@ import ICTReference from '@/pages/ICTReference';
 import ChecklistGuide from '@/pages/ChecklistGuide';
 import SettingsPage from '@/pages/Settings';
 import { ConfirmProvider } from '@/components/ui/ConfirmDialog';
+import FeeManagement from '@/pages/FeeManagement';
 
 function FullScreenLoader() {
   return (
@@ -43,6 +44,7 @@ function ProtectedRoutes() {
         <Route path="/ict-reference" element={<ICTReference />} />
         <Route path="/checklist-guide" element={<ChecklistGuide />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/fee-management" element={<FeeManagement />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </DataProvider>

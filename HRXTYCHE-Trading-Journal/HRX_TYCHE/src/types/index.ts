@@ -2,6 +2,19 @@ export type Direction = 'Long' | 'Short';
 export type Bias = 'Bullish' | 'Bearish' | 'Neutral';
 export type Result = 'W' | 'L' | 'BE' | null;
 export type GreenState = 'GREEN' | 'WAIT' | 'RED' | null;
+export type FeeCurrency = 'USDT' | 'BNB';
+export type WalletType = 'usdt' | 'bnb';
+
+export interface WalletTransaction {
+  id: string;
+  user_id: string;
+  wallet_type: WalletType;
+  transaction_date: string;
+  amount: number;
+  note: string | null;
+  created_at: string;
+}
+
 
 export interface SessionDefinition {
   id: string;
@@ -25,6 +38,7 @@ export interface Trade {
   pair: string | null;
   daily_bias: Bias | null;
   setup_type: string | null;
+  
 
   wallet: number | null; // computed starting balance for this trade (cascade or override)
   wallet_override: number | null; // set to manually reset the balance at this trade (deposit/withdrawal)
@@ -47,6 +61,7 @@ export interface Trade {
   tp2_profit: number | null;
   result: Result;
   fee: number | null;
+  fee_currency: FeeCurrency;
 
   // auto
   gross_pnl: number | null;

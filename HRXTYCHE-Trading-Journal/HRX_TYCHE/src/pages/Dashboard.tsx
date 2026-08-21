@@ -12,14 +12,24 @@ import {
 } from '@/lib/aggregations';
 import { ICT_RULES_CHECKLIST } from '@/lib/constants';
 
+import { Plus } from 'lucide-react';
+import { AddFundsModal } from '@/components/wallet/AddFundsModal';
+import { addWalletTransaction } from '@/lib/api/wallet';
+import { recomputeAfterWalletChange } from '@/lib/api/trades';
+import { useAuth } from '@/context/AuthContext';
+
+
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const money = (v: number | null) => (v === null ? '—' : `$${v.toFixed(2)}`);
 const r = (v: number) => v.toFixed(2);
 
+ 
 export default function Dashboard() {
-  const { trades, heatmapSignals, sessionDefs, loading } = useData();
-  const [year] = useState(new Date().getFullYear());
 
+  const { trades, heatmapSignals, sessionDefs, loading, refetch } = useData();
+  const [year] = useState(new Date().getFullYear());
+  const { user } = useAuth();
+  const [addingFunds, setAddingFunds] = useState(false);
   const overall = useMemo(() => computeOverallStats(trades), [trades]);
   const monthly = useMemo(() => computeMonthlyBreakdown(trades, year), [trades, year]);
   const sessionNames = useMemo(() => sessionDefs.map((d) => d.name), [sessionDefs]);
@@ -31,18 +41,47 @@ export default function Dashboard() {
   const hourTotals = useMemo(() => computeHourTotals(heatmapSignals, sessionDefs, year), [heatmapSignals, sessionDefs, year]);
   const intensity = useMemo(() => hourTotals.map((h) => h.signalCount), [hourTotals]);
   const equityCurve = useMemo(
+
+    
+
     () =>
       [...trades]
         .filter((t) => t.next_wallet !== null)
         .sort((a, b) => a.trade_date.localeCompare(b.trade_date) || a.created_at.localeCompare(b.created_at))
         .map((t, i) => ({ i: i + 1, date: t.trade_date, wallet: t.next_wallet as number })),
     [trades]
+
+    
   );
 
+   async function handleAddFunds(date: string, amount: number, note: string | null) {
+    if (!user) return;
+    await addWalletTransaction(user.id, 'usdt', date, amount, note);
+    await recomputeAfterWalletChange(user.id);
+    await refetch();
+    setAddingFunds(false);
+  }
+
+
+  
+
   if (loading) return <AppLayout title="Dashboard"><div className="text-muted">Loading…</div></AppLayout>;
+  
+  
 
   return (
-    <AppLayout title="Dashboard" subtitle="Performance + checklist compliance, all time">
+    <AppLayout
+  title="Dashboard"
+  subtitle="Performance + checklist compliance, all time"
+  headerAction={
+    <button
+      onClick={() => setAddingFunds(true)}
+      className="flex items-center gap-1.5 rounded-lg border border-gold/30 px-3 py-2 text-sm font-medium text-gold hover:bg-gold/10"
+    >
+      <Plus size={14} /> Add Funds
+    </button>
+  }
+>
       {/* KPI strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
         <StatCard label="Total Trades" value={overall.totalTrades} />
@@ -51,7 +90,7 @@ export default function Dashboard() {
         <StatCard label="Valid Gate Trades" value={overall.validGateTrades} icon={<ShieldCheck size={16} />} />
         <StatCard label="No Checklist" value={overall.noChecklistTrades} icon={<ShieldOff size={16} />} />
         <StatCard label="Avg R:R" value={r(overall.avgRR)} icon={<Target size={16} />} />
-        <StatCard label="Current Wallet" value={money(overall.currentWallet)} tone="gold" icon={<Wallet size={16} />} />
+                        <StatCard label="Current Wallet" value={money(overall.currentWallet)} tone="gold" icon={<Wallet size={16} />} />
       </div>
 
       {/* Equity curve */}
@@ -201,9 +240,16 @@ export default function Dashboard() {
           </div>
         </Panel>
       </div>
+            {addingFunds && (
+        <AddFundsModal walletType="usdt" walletLabel="USDT Trading Wallet" onCancel={() => setAddingFunds(false)} onSave={handleAddFunds} />
+      )}
     </AppLayout>
   );
+
+  
 }
+
+
 
 function LegendDot({ color, label, dashed }: { color: string; label: string; dashed?: boolean }) {
   return (
@@ -269,5 +315,10 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
         ))}
       </tbody>
     </table>
+
+    
   );
+  
 }
+
+

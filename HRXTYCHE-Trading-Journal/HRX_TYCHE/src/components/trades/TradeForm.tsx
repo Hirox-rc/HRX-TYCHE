@@ -53,15 +53,13 @@ export function TradeForm({ initial, onCancel, onSave }: TradeFormProps) {
     tp2_profit: initial?.tp2_profit != null ? String(initial.tp2_profit) : '',
     result: initial?.result ?? '',
     fee: initial?.fee != null ? String(initial.fee) : '0',
+    fee_currency: initial?.fee_currency ?? 'USDT',
     notes: initial?.notes ?? '',
     tv_link: initial?.tv_link ?? '',
   });
-  
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Time options for the CURRENTLY selected session only — this is what makes the
-  // dropdown "only show the specific session time" instead of all 24 hours.
   const timeOptionsForSession = useMemo(() => {
     const def = sessionDefs.find((d) => d.name === form.session);
     if (!def) return HOUR_SLOTS;
@@ -72,16 +70,12 @@ export function TradeForm({ initial, onCancel, onSave }: TradeFormProps) {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  // Picking a Session filters the Time list to that session's hours; if the currently
-  // chosen time no longer fits, clear it so the two fields can never mismatch.
   function handleSessionChange(newSession: string) {
     const def = sessionDefs.find((d) => d.name === newSession);
     const stillValid = def ? form.trade_time !== '' && hourInRange(hourSlotToHour(form.trade_time), def.start_hour, def.end_hour) : false;
     setForm((f) => ({ ...f, session: newSession, trade_time: stillValid ? f.trade_time : '' }));
   }
 
-  // Picking a Time auto-selects the matching session — killzone takes priority over
-  // the plain session when both cover that hour (e.g. 14:00 -> "LDN K/Z", not "London").
   function handleTimeChange(newTime: string) {
     const hour = hourSlotToHour(newTime);
     const kz = killzonesForHour(hour, sessionDefs)[0];
@@ -105,6 +99,7 @@ export function TradeForm({ initial, onCancel, onSave }: TradeFormProps) {
       tp1_profit: n(form.tp1_profit),
       tp2_profit: n(form.tp2_profit),
       fee: n(form.fee),
+      fee_currency: form.fee_currency as Trade['fee_currency'],
     });
   }, [form]);
 
@@ -135,6 +130,7 @@ export function TradeForm({ initial, onCancel, onSave }: TradeFormProps) {
       tp2_profit: n(form.tp2_profit),
       result: (form.result || null) as Trade['result'],
       fee: n(form.fee),
+      fee_currency: form.fee_currency as Trade['fee_currency'],
       notes: form.notes || null,
       tv_link: form.tv_link || null,
     };
@@ -248,10 +244,21 @@ export function TradeForm({ initial, onCancel, onSave }: TradeFormProps) {
               </select>
             </Field>
             <Field label="Fee $"><input value={form.fee} onChange={(e) => set('fee', e.target.value)} className={inputCls} /></Field>
+            <Field label="Fee Paid In">
+              <select value={form.fee_currency} onChange={(e) => set('fee_currency', e.target.value as typeof form.fee_currency)} className={inputCls}>
+                <option value="USDT">USDT — deducts from wallet</option>
+                <option value="BNB">BNB — separate BNB balance</option>
+              </select>
+            </Field>
             <ReadOnly label="Gross PnL" value={preview.gross_pnl !== null ? `$${preview.gross_pnl.toFixed(2)}` : '—'} />
             <ReadOnly label="Net PnL" value={preview.net_pnl !== null ? `$${preview.net_pnl.toFixed(2)}` : '—'} />
             <ReadOnly label="PnL %" value={preview.pnl_pct !== null ? `${preview.pnl_pct.toFixed(2)}%` : '—'} />
           </FieldSection>
+          {form.fee_currency === 'BNB' && (
+            <p className="-mt-3 text-xs text-muted">
+              Fee paid in BNB — this ${form.fee || '0'} won't be subtracted from your USDT wallet. It'll show up in Fee Management instead, against your BNB balance.
+            </p>
+          )}
 
           <FieldSection title="Journal">
             <div className="col-span-full">
@@ -261,6 +268,7 @@ export function TradeForm({ initial, onCancel, onSave }: TradeFormProps) {
           </FieldSection>
 
           {error && <p className="text-sm text-loss">{error}</p>}
+
           <div className="flex justify-end gap-3 border-t border-border pt-4">
             <button type="button" onClick={onCancel} className="rounded-lg border border-border px-4 py-2 text-sm text-muted hover:bg-surface2">
               Cancel
