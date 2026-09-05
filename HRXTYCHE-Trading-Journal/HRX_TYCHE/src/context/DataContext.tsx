@@ -9,6 +9,7 @@ import { DEFAULT_SESSIONS } from '@/lib/constants';
 import type { WalletTransaction } from '@/types';
 import { listWalletTransactions } from '@/lib/api/wallet';
 
+
 interface DataContextValue {
   trades: Array<Trade & { checklistStatus: string; h1Green: string; m5Green: string; m1Green: string; tradeGate: string; checklistPlan: string }>;
   checklist: DailyChecklistRow[];
@@ -17,6 +18,7 @@ interface DataContextValue {
   settingsLists: SettingsList[];
    usdtDeposits: WalletTransaction[];
   bnbDeposits: WalletTransaction[];
+  holdingTransactions: WalletTransaction[];
   loading: boolean;
   error: string | null;
   refetch: () => Promise<void>;
@@ -33,6 +35,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [settingsLists, setSettingsLists] = useState<SettingsList[]>([]);
   const [usdtDeposits, setUsdtDeposits] = useState<WalletTransaction[]>([]);
   const [bnbDeposits, setBnbDeposits] = useState<WalletTransaction[]>([]);
+  const [holdingTransactions, setHoldingTransactions] = useState<WalletTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +44,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     setError(null);
     try {
-      const [rawTrades, checklistRows, signals, defs, lists, usdt, bnb] = await Promise.all([
+      const [rawTrades, checklistRows, signals, defs, lists, usdt, bnb, holding] = await Promise.all([
         listTrades(user.id),
         listChecklist(user.id),
         listHeatmapSignals(user.id),
@@ -49,6 +52,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         listSettingsLists(user.id),
          listWalletTransactions(user.id, 'usdt'),
         listWalletTransactions(user.id, 'bnb'),
+        listWalletTransactions(user.id, 'holding'),
       ]);
       const gated = attachTradeGates(rawTrades, checklistRows);
       setTrades(gated as DataContextValue['trades']);
@@ -58,6 +62,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setSettingsLists(lists);
       setUsdtDeposits(usdt);
       setBnbDeposits(bnb);
+      setHoldingTransactions(holding);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load data');
     } finally {
@@ -70,7 +75,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [user, refetch]);
 
   return (
-    <DataContext.Provider value={{ trades, checklist, heatmapSignals, sessionDefs, settingsLists, usdtDeposits, bnbDeposits, loading, error, refetch }}>
+    <DataContext.Provider value={{ trades, checklist, heatmapSignals, sessionDefs, settingsLists, usdtDeposits, bnbDeposits,  holdingTransactions, loading, error, refetch }}>
       {children}
     </DataContext.Provider>
   );

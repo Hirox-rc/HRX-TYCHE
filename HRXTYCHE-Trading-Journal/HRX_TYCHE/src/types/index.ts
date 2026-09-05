@@ -3,7 +3,7 @@ export type Bias = 'Bullish' | 'Bearish' | 'Neutral';
 export type Result = 'W' | 'L' | 'BE' | null;
 export type GreenState = 'GREEN' | 'WAIT' | 'RED' | null;
 export type FeeCurrency = 'USDT' | 'BNB';
-export type WalletType = 'usdt' | 'bnb';
+export type WalletType = 'usdt' | 'bnb' | 'holding';
 
 export interface WalletTransaction {
   id: string;

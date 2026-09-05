@@ -76,6 +76,33 @@ export interface MonthRow {
   endWallet: number | null;
 }
 
+interface TradeLike { trade_date: string; created_at: string; net_pnl: number | null; wallet_override?: number | null }
+interface DepositLike { transaction_date: string; created_at: string; amount: number }
+
+/**
+ * The correct "Current Wallet" figure — merges trades AND USDT deposits/withdrawals into one
+ * chronological timeline and returns the final running balance. Reading only the last trade's
+ * saved balance (the old approach) misses any deposit made after your most recent trade.
+ */
+export function computeCurrentWallet(trades: TradeLike[], usdtDeposits: DepositLike[]): number | null {
+  type Event =
+    | { date: string; sortKey: string; kind: 'trade'; netPnl: number; override: number | null }
+    | { date: string; sortKey: string; kind: 'deposit'; amount: number };
+  const events: Event[] = [
+    ...trades.map((t): Event => ({ date: t.trade_date, sortKey: t.created_at, kind: 'trade', netPnl: t.net_pnl ?? 0, override: t.wallet_override ?? null })),
+    ...usdtDeposits.map((d): Event => ({ date: d.transaction_date, sortKey: d.created_at, kind: 'deposit', amount: d.amount })),
+  ];
+  if (!events.length) return null;
+  events.sort((a, b) => a.date.localeCompare(b.date) || a.sortKey.localeCompare(b.sortKey));
+  let running = 0;
+  for (const e of events) {
+    if (e.kind === 'deposit') { running += e.amount; continue; }
+    const startingWallet = e.override ?? running;
+    running = startingWallet + e.netPnl;
+  }
+  return running;
+}
+
 export function computeMonthlyBreakdown(
   trades: Array<Trade & { tradeGate?: string }>,
   year: number
