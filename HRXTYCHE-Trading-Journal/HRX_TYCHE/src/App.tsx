@@ -17,6 +17,7 @@ import ChecklistGuide from '@/pages/ChecklistGuide';
 import SettingsPage from '@/pages/Settings';
 import { ConfirmProvider } from '@/components/ui/ConfirmDialog';
 import FeeManagement from '@/pages/FeeManagement';
+import SessionJournal from '@/pages/SessionJournal';
 
 function FullScreenLoader() {
   return (
@@ -37,6 +38,7 @@ function ProtectedRoutes() {
         <Route path="/trade-log" element={<TradeLog />} />
         <Route path="/daily-checklist" element={<DailyChecklist />} />
         <Route path="/session-heatmap" element={<SessionHeatmap />} />
+<Route path="/session-journal" element={<SessionJournal />} />
         <Route path="/monthly-analysis" element={<MonthlyAnalysis />} />
         <Route path="/best-hours" element={<BestHours />} />
         <Route path="/sl-analysis" element={<SLAnalysis />} />

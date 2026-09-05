@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import {
-  LayoutDashboard, NotebookPen, ListChecks, Radar, CalendarRange,
+  LayoutDashboard, NotebookPen, ListChecks, Radar,NotebookText, CalendarRange,
   Clock, ShieldAlert, CalendarDays, BookOpen, ClipboardList, Settings as SettingsIcon, Target, LogOut, Coins
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -11,6 +11,7 @@ const NAV = [
   { to: '/trade-log', label: 'Trade Log', icon: NotebookPen },
   { to: '/daily-checklist', label: 'Daily Checklist', icon: ListChecks },
   { to: '/session-heatmap', label: 'Session Heatmap', icon: Radar },
+  { to: '/session-journal', label: 'Session Journal', icon: NotebookText },
   { to: '/monthly-analysis', label: 'Monthly Analysis', icon: CalendarRange },
   { to: '/best-hours', label: 'Best Hours', icon: Clock },
   { to: '/sl-analysis', label: 'SL Analysis', icon: ShieldAlert },
