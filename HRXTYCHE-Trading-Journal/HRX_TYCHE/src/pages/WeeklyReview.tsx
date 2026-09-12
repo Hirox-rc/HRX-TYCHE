@@ -6,6 +6,10 @@ import { useAuth } from '@/context/AuthContext';
 import { computeWeeklyReview } from '@/lib/aggregations';
 import { supabase } from '@/lib/supabase';
 import type { WeeklyNote, MonthlyReflection } from '@/types';
+import { computeWeeklyAnalysis } from '@/lib/weeklyAnalysis';
+import { WeeklyAnalystPanel } from '@/components/WeeklyAnalystPanel';
+import { listSessionNotes } from '@/lib/api/sessionJournal';
+import type { SessionNote } from '@/types/sessionJournal';
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -16,8 +20,22 @@ export default function WeeklyReview() {
   const [year, setYear] = useState(new Date().getFullYear());
   const [month, setMonth] = useState(new Date().getMonth());
   const weeks = useMemo(() => computeWeeklyReview(trades, year), [trades, year]);
+    const [sessionNotes, setSessionNotes] = useState<SessionNote[]>([]);
+const [selectedWeekStart, setSelectedWeekStart] = useState<string | null>(null);
+  const defaultWeek = useMemo(() => {
+  const withTrades = [...weeks].reverse().find((w) => w.trades > 0);
+  return withTrades?.weekStart ?? weeks[weeks.length - 1]?.weekStart ?? null;
+}, [weeks]);
+const activeWeekStart = selectedWeekStart ?? defaultWeek;
+const activeWeek = weeks.find((w) => w.weekStart === activeWeekStart);
+
+const analysis = useMemo(() => {
+  if (!activeWeek) return null;
+  return computeWeeklyAnalysis(activeWeek.weekStart, activeWeek.weekEnd, trades, sessionNotes);
+}, [activeWeek, trades, sessionNotes]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [reflection, setReflection] = useState<Partial<MonthlyReflection>>({});
+
 
   useEffect(() => {
     if (!user) return;
@@ -33,6 +51,11 @@ export default function WeeklyReview() {
     supabase.from('monthly_reflections').select('*').eq('user_id', user.id).eq('year', year).eq('month', month + 1).maybeSingle()
       .then(({ data }) => setReflection((data as MonthlyReflection) ?? {}));
   }, [user, year, month]);
+
+  useEffect(() => {
+  if (!user) return;
+  listSessionNotes(user.id).then(setSessionNotes);
+}, [user]);
 
   async function saveNote(weekStart: string, value: string) {
     if (!user) return;
@@ -59,6 +82,23 @@ export default function WeeklyReview() {
   return (
     <AppLayout title="Weekly Review" subtitle="Auto-aggregated from your Trade Log — add your own lessons">
       <div className="mb-4 overflow-x-auto rounded-xl2 border border-border bg-surface shadow-panel">
+        <div className="mb-6 rounded-xl2 border border-border bg-surface p-5 shadow-panel">
+  <div className="mb-4 flex items-center justify-between">
+    <h2 className="font-display text-lg font-semibold">Weekly Analyst</h2>
+    <select
+      value={activeWeekStart ?? ''}
+      onChange={(e) => setSelectedWeekStart(e.target.value)}
+      className="rounded-lg border border-border bg-surface2 px-3 py-1.5 text-sm"
+    >
+      {weeks.map((w) => (
+        <option key={w.weekStart} value={w.weekStart}>
+          {w.weekStart} → {w.weekEnd} {w.trades ? `(${w.trades} trades)` : ''}
+        </option>
+      ))}
+    </select>
+  </div>
+  {analysis && <WeeklyAnalystPanel analysis={analysis} />}
+</div>
         <table className="w-full min-w-[900px] text-left text-sm">
           <thead>
             <tr className="border-b border-border text-xs uppercase tracking-wide text-muted">
