@@ -9,6 +9,7 @@ export interface SessionNote {
   session: SessionJournalSlot;
   direction: SessionDirection;
   note: string;
+    tv_link: string | null;
   created_at: string;
   updated_at: string;
 }

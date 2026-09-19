@@ -14,6 +14,7 @@ export interface AnalysisTrade {
 }
 
 export interface AnalysisSessionNote {
+  tv_link: any;
   note_date: string;
   session: string;
   direction: 'Up' | 'Down' | 'Consolidation';

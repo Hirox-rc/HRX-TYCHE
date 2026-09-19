@@ -10,6 +10,8 @@ import { computeWeeklyAnalysis } from '@/lib/weeklyAnalysis';
 import { WeeklyAnalystPanel } from '@/components/WeeklyAnalystPanel';
 import { listSessionNotes } from '@/lib/api/sessionJournal';
 import type { SessionNote } from '@/types/sessionJournal';
+import { exportWeeklyReviewPdf } from '@/lib/exportWeeklyPdf';
+import { Download } from 'lucide-react';
 
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -83,8 +85,10 @@ const analysis = useMemo(() => {
     <AppLayout title="Weekly Review" subtitle="Auto-aggregated from your Trade Log — add your own lessons">
       <div className="mb-4 overflow-x-auto rounded-xl2 border border-border bg-surface shadow-panel">
         <div className="mb-6 rounded-xl2 border border-border bg-surface p-5 shadow-panel">
-  <div className="mb-4 flex items-center justify-between">
-    <h2 className="font-display text-lg font-semibold">Weekly Analyst</h2>
+  <div className="mb-4 flex items-center justify-end">
+    <div className="mb-4 flex items-center justify-between gap-2">
+  <h2 className="font-display text-lg font-semibold">Weekly Analyst</h2>
+  <div className="flex items-center gap-3">
     <select
       value={activeWeekStart ?? ''}
       onChange={(e) => setSelectedWeekStart(e.target.value)}
@@ -96,6 +100,15 @@ const analysis = useMemo(() => {
         </option>
       ))}
     </select>
+    <button
+      onClick={() => analysis && exportWeeklyReviewPdf(analysis)}
+      disabled={!analysis || analysis.trades === 0}
+      className="flex items-center gap-1.5 rounded-lg border border-gold/30 px-3 py-1.5 text-sm font-medium text-gold hover:bg-gold/10 disabled:opacity-40"
+    >
+      <Download size={14} /> PDF
+    </button>
+  </div>
+</div>
   </div>
   {analysis && <WeeklyAnalystPanel analysis={analysis} />}
 </div>

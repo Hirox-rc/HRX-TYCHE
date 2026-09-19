@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUp, ArrowDown, Minus, Plus, Pencil, Trash2, X, History } from 'lucide-react';
+import { ArrowUp, ArrowDown, Minus, Plus, Pencil, Trash2, X, History, ExternalLink } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Badge } from '@/components/ui/Badge';
 import { useConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -112,6 +112,16 @@ export default function SessionJournal() {
                           <span className="flex items-center gap-1">{DIRECTION_ICON[n.direction]} {n.direction}</span>
                         </Badge>
                         <p className="mt-1.5 max-w-2xl text-sm text-text">{n.note}</p>
+                        {n.tv_link && (
+                          <a
+                            href={n.tv_link}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-1.5 inline-flex items-center gap-1 text-xs text-gold hover:underline"
+                          >
+                            <ExternalLink size={12} /> Chart review
+                          </a>
+                        )}
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
@@ -151,6 +161,7 @@ function SessionNoteForm({
   const [session, setSession] = useState<SessionJournalSlot>(initial?.session ?? 'Asia');
   const [direction, setDirection] = useState<SessionDirection>(initial?.direction ?? 'Consolidation');
   const [note, setNote] = useState(initial?.note ?? '');
+  const [tvLink, setTvLink] = useState(initial?.tv_link ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previous, setPrevious] = useState<SessionNote | null | 'loading'>('loading');
@@ -171,7 +182,7 @@ function SessionNoteForm({
     setError(null);
     setSaving(true);
     try {
-      await onSave({ id: initial?.id, note_date: date, session, direction, note });
+      await onSave({ id: initial?.id, note_date: date, session, direction, note, tv_link: tvLink || null });
     } catch (err) {
       if (err && typeof err === 'object' && 'code' in err && (err as { code?: string }).code === '23505') {
         setError('A note already exists for this date + session. Edit that one instead, or pick a different session.');
@@ -207,6 +218,7 @@ function SessionNoteForm({
             </label>
           </div>
 
+          {/* Previous session reference — the whole point of this tool */}
           <div className="rounded-lg border border-gold/30 bg-gold/5 p-3">
             <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-gold">
               <History size={13} /> Previous session — {prev.session}, {prev.date}
@@ -249,6 +261,16 @@ function SessionNoteForm({
               onChange={(e) => setNote(e.target.value)}
               placeholder="e.g. Pull back move downward. Reason is took all internal liquidity from pre-day NY PM..."
               className={`${inputCls} h-28`}
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-xs text-muted">TradingView Link — optional, for end-of-day chart review</span>
+            <input
+              value={tvLink}
+              onChange={(e) => setTvLink(e.target.value)}
+              placeholder="https://www.tradingview.com/x/..."
+              className={inputCls}
             />
           </label>
 
