@@ -10,6 +10,7 @@ import {
   type SessionNote,
   type SessionJournalSlot,
   type SessionDirection,
+  type DailyChartReview,
 } from '@/types/sessionJournal';
 import {
   listSessionNotes,
@@ -18,6 +19,11 @@ import {
   deleteSessionNote,
   type SessionNoteDraft,
 } from '@/lib/api/sessionJournal';
+import {
+  listDailyChartReviews,
+  upsertDailyChartReview,
+  deleteDailyChartReview,
+} from '@/lib/api/dailyChartReview';
 
 const DIRECTION_ICON: Record<SessionDirection, JSX.Element> = {
   Up: <ArrowUp size={14} className="text-win" />,
@@ -35,14 +41,17 @@ export default function SessionJournal() {
   const { user } = useAuth();
   const confirmDialog = useConfirmDialog();
   const [notes, setNotes] = useState<SessionNote[]>([]);
+  const [dailyReviews, setDailyReviews] = useState<DailyChartReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<SessionNote | 'new' | null>(null);
+  const [editingDailyReview, setEditingDailyReview] = useState<string | null>(null);
 
   async function refetch() {
     if (!user) return;
     setLoading(true);
-    const rows = await listSessionNotes(user.id);
+    const [rows, reviewRows] = await Promise.all([listSessionNotes(user.id), listDailyChartReviews(user.id)]);
     setNotes(rows);
+    setDailyReviews(reviewRows);
     setLoading(false);
   }
 
@@ -63,6 +72,27 @@ export default function SessionJournal() {
     }
     return Array.from(byDate.entries()).sort((a, b) => b[0].localeCompare(a[0]));
   }, [notes]);
+
+  const dailyReviewByDate = useMemo(() => {
+    const map = new Map<string, DailyChartReview>();
+    for (const r of dailyReviews) map.set(r.review_date, r);
+    return map;
+  }, [dailyReviews]);
+
+  async function handleSaveDailyReview(date: string, tvLink: string) {
+    if (!user) return;
+    const rows = await upsertDailyChartReview(user.id, date, tvLink);
+    setDailyReviews(rows);
+    setEditingDailyReview(null);
+  }
+
+  async function handleDeleteDailyReview(date: string) {
+    if (!user) return;
+    const ok = await confirmDialog({ title: "Remove this day's chart review link?", danger: true });
+    if (!ok) return;
+    const rows = await deleteDailyChartReview(user.id, date);
+    setDailyReviews(rows);
+  }
 
   async function handleSave(draft: SessionNoteDraft) {
     if (!user) return;
@@ -101,7 +131,29 @@ export default function SessionJournal() {
         <div className="space-y-6">
           {grouped.map(([date, dayNotes]) => (
             <div key={date} className="rounded-xl2 border border-border bg-surface shadow-panel">
-              <div className="border-b border-border px-4 py-2.5 font-display text-sm font-semibold text-text">{date}</div>
+              <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+                <div className="font-display text-sm font-semibold text-text">{date}</div>
+                                {dailyReviewByDate.has(date) ? (
+                  <div className="flex items-center gap-1">
+                    <a href={dailyReviewByDate.get(date)!.tv_link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md bg-gold/10 px-2 py-1 text-xs font-medium text-gold hover:underline">
+                      <ExternalLink size={12} /> Day Chart Review
+                    </a>
+                    <button onClick={() => setEditingDailyReview(date)} className="rounded p-1.5 text-muted hover:bg-surface2 hover:text-text">
+                      <Pencil size={13} />
+                    </button>
+                    <button onClick={() => handleDeleteDailyReview(date)} className="rounded p-1.5 text-muted hover:bg-surface2 hover:text-loss">
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setEditingDailyReview(date)}
+                    className="flex items-center gap-1 rounded-md border border-dashed border-border px-2 py-1 text-xs text-muted hover:border-gold hover:text-gold"
+                  >
+                    <Plus size={12} /> Add day chart review
+                  </button>
+                )}
+              </div>
               <div className="divide-y divide-border/60">
                 {dayNotes.map((n) => (
                   <div key={n.id} className="flex items-start justify-between gap-4 px-4 py-3">
@@ -143,7 +195,91 @@ export default function SessionJournal() {
           onSave={handleSave}
         />
       )}
+
+      {editingDailyReview && (
+        <DailyChartReviewForm
+          date={editingDailyReview}
+          initial={dailyReviewByDate.get(editingDailyReview)}
+          onCancel={() => setEditingDailyReview(null)}
+          onSave={handleSaveDailyReview}
+        />
+      )}
     </AppLayout>
+  );
+}
+
+function DailyChartReviewForm({
+  date,
+  initial,
+  onCancel,
+  onSave,
+}: {
+  date: string;
+  initial?: DailyChartReview;
+  onCancel: () => void;
+  onSave: (date: string, tvLink: string) => Promise<void>;
+}) {
+  const [tvLink, setTvLink] = useState(initial?.tv_link ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!tvLink.trim()) {
+      setError('Add a link, or use the trash icon on the day header to remove an existing one.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSave(date, tvLink.trim());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong saving this. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const inputCls = 'w-full rounded-lg border border-border bg-surface2 px-3 py-2 text-sm outline-none focus:border-gold';
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-md rounded-xl2 border border-border bg-surface shadow-panel">
+        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+          <h2 className="font-display text-lg font-semibold">Day Chart Review — {date}</h2>
+          <button onClick={onCancel} className="rounded-lg p-1.5 text-muted hover:bg-surface2"><X size={18} /></button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-5">
+          <p className="text-xs text-muted">
+            One full-day chart, reviewed after the close: what you missed reacting to, how you want to react next
+            time, and the points to improve. This sits alongside the five session links above, not in place of them.
+          </p>
+
+          <label className="block">
+            <span className="mb-1 block text-xs text-muted">TradingView Link</span>
+            <input
+              autoFocus
+              value={tvLink}
+              onChange={(e) => setTvLink(e.target.value)}
+              placeholder="https://www.tradingview.com/x/..."
+              className={inputCls}
+            />
+          </label>
+
+          {error && <p className="text-sm text-loss">{error}</p>}
+
+          <div className="flex justify-end gap-3 border-t border-border pt-4">
+            <button type="button" onClick={onCancel} className="rounded-lg border border-border px-4 py-2 text-sm text-muted hover:bg-surface2">
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className="rounded-lg bg-gold px-4 py-2 text-sm font-medium text-bg hover:opacity-90 disabled:opacity-60">
+              {saving ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }
 
@@ -265,7 +401,7 @@ function SessionNoteForm({
           </label>
 
           <label className="block">
-            <span className="mb-1 block text-xs text-muted">TradingView Link — optional, for end-of-day chart review</span>
+            <span className="mb-1 block text-xs text-muted">TradingView Link — optional, chart for this session only</span>
             <input
               value={tvLink}
               onChange={(e) => setTvLink(e.target.value)}

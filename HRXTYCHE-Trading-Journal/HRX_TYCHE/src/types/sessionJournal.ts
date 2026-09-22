@@ -14,6 +14,18 @@ export interface SessionNote {
   updated_at: string;
 }
 
+
+/** One end-of-day TradingView review per date — separate from each session's own
+ * chart-review link. Shown at the top of the day's card in Session Journal. */
+export interface DailyChartReview {
+  id: string;
+  user_id: string;
+  review_date: string;
+  tv_link: string;
+  created_at: string;
+  updated_at: string;
+}
+
 /** Resolves the immediately preceding session slot, wrapping back across midnight/month
  * boundaries when the given session is the first slot of the day (Asia). */
 export function previousSessionSlot(date: string, session: SessionJournalSlot): { date: string; session: SessionJournalSlot } {
