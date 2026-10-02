@@ -77,7 +77,7 @@ export const DEFAULT_RISK_PCT = 0.07;
  * Target max loss (as a fraction of margin) that the leverage calculator sizes for.
  * Change this to 0.09 if you'd rather cap total loss at 9% instead of 7%.
  */
-export const MAX_LOSS_PCT_TARGET = 0.09;
+export const MAX_LOSS_PCT_TARGET = 0.05;
 
 /**
  * Combined entry + exit trading fee rate (as a fraction of position notional), used to shrink
