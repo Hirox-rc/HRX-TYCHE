@@ -56,6 +56,8 @@ export function TradeForm({ initial, onCancel, onSave }: TradeFormProps) {
     fee_currency: initial?.fee_currency ?? 'USDT',
     notes: initial?.notes ?? '',
     tv_link: initial?.tv_link ?? '',
+    tv_link_result: initial?.tv_link_result ?? '',
+    tv_link_htf: initial?.tv_link_htf ?? '',
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -132,7 +134,9 @@ export function TradeForm({ initial, onCancel, onSave }: TradeFormProps) {
       fee: n(form.fee),
       fee_currency: form.fee_currency as Trade['fee_currency'],
       notes: form.notes || null,
-      tv_link: form.tv_link || null,
+            tv_link: form.tv_link.trim() || null,
+      tv_link_result: form.tv_link_result.trim() || null,
+      tv_link_htf: form.tv_link_htf.trim() || null,
     };
     try {
       await onSave(draft);
@@ -264,7 +268,9 @@ export function TradeForm({ initial, onCancel, onSave }: TradeFormProps) {
             <div className="col-span-full">
               <Field label="Notes"><textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} className={`${inputCls} h-20`} /></Field>
             </div>
-            <Field label="TradingView Link"><input value={form.tv_link} onChange={(e) => set('tv_link', e.target.value)} className={inputCls} /></Field>
+           <Field label="Before Trade Chart"><input value={form.tv_link} onChange={(e) => set('tv_link', e.target.value)} placeholder="Chart before entry" className={inputCls} /></Field>
+<Field label="Result Chart"><input value={form.tv_link_result} onChange={(e) => set('tv_link_result', e.target.value)} placeholder="Chart after the trade closed" className={inputCls} /></Field>
+<Field label="1H (HTF) Chart"><input value={form.tv_link_htf} onChange={(e) => set('tv_link_htf', e.target.value)} placeholder="1H higher-timeframe chart" className={inputCls} /></Field>
           </FieldSection>
 
           {error && <p className="text-sm text-loss">{error}</p>}

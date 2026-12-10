@@ -72,6 +72,8 @@ export interface Trade {
 
   notes: string | null;
   tv_link: string | null;
+  tv_link_result: string | null;
+  tv_link_htf: string | null;
 
   created_at: string;
   updated_at: string;
