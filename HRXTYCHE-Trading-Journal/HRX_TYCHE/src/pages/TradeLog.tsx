@@ -16,6 +16,8 @@ export default function TradeLog() {
   const [monthFilter, setMonthFilter] = useState("all");
   const [pairFilter, setPairFilter] = useState("all");
   const [editing, setEditing] = useState<Trade | "new" | null>(null);
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
+const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const months = useMemo(
     () =>
@@ -37,14 +39,14 @@ export default function TradeLog() {
       .filter(
         (t) => monthFilter === "all" || t.trade_date.startsWith(monthFilter),
       )
-      .filter((t) => pairFilter === "all" || t.pair === pairFilter)
+            .filter((t) => !hiddenIds.has(t.id))
       .sort(
         (a, b) =>
           b.trade_date.localeCompare(a.trade_date) ||
           b.created_at.localeCompare(a.created_at),
       );
-  }, [trades, monthFilter, pairFilter]);
-
+   }, [trades, monthFilter, pairFilter, hiddenIds]);
+   
   async function handleSave(draft: TradeDraft) {
     if (!user) return;
     await upsertTrade(user.id, draft);
@@ -59,11 +61,18 @@ export default function TradeLog() {
       message: "This will recompute the wallet chain for all later trades.",
       danger: true,
     });
-    if (!ok) return;
-    await deleteTrade(user.id, id);
-    await refetch();
+        if (!ok) return;
+    setDeleteError(null);
+    setHiddenIds((s) => new Set(s).add(id));
+    try {
+      await deleteTrade(user.id, id);
+      await refetch();
+    } catch (err) {
+      setHiddenIds((s) => { const n = new Set(s); n.delete(id); return n; });
+      setDeleteError(err instanceof Error ? err.message : 'Could not delete this trade. Please try again.');
+      {deleteError && <p className="mb-3 text-sm text-loss">{deleteError}</p>}
+    }
   }
-
   return (
     <AppLayout
       title="Trade Log"

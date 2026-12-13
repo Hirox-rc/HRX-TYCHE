@@ -1,4 +1,4 @@
-import { createContext, useContext, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from './AuthContext';
 import type { Trade, DailyChecklistRow, HeatmapSignal, SessionDefinition, SettingsList } from '@/types';
 import { listTrades, attachTradeGates } from '@/lib/api/trades';
@@ -8,6 +8,7 @@ import { listSessionDefinitions, listSettingsLists } from '@/lib/api/settings';
 import { DEFAULT_SESSIONS } from '@/lib/constants';
 import type { WalletTransaction } from '@/types';
 import { listWalletTransactions } from '@/lib/api/wallet';
+
 
 
 interface DataContextValue {
@@ -38,10 +39,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [holdingTransactions, setHoldingTransactions] = useState<WalletTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const hasLoadedOnce = useRef(false);
 
   const refetch = useCallback(async () => {
     if (!user) return;
-    setLoading(true);
+    if (!hasLoadedOnce.current) setLoading(true);
     setError(null);
     try {
       const [rawTrades, checklistRows, signals, defs, lists, usdt, bnb, holding] = await Promise.all([
@@ -66,8 +68,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load data');
     } finally {
-      setLoading(false);
-    }
+  hasLoadedOnce.current = true;
+  setLoading(false);
+}
   }, [user]);
 
   useEffect(() => {
